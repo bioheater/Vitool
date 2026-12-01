@@ -189,6 +189,41 @@ function renderSignIn(status) {
   parts.signInMode.value = mode;
 }
 
+function renderTwitch({ signedIn, open, user }) {
+  parts.twitchState.textContent = signedIn
+    ? user ? t('Angemeldet als {name}. Vitool nutzt die Anmeldung nur für Twitch.', { name: user }) : t('Angemeldet. Vitool nutzt die Anmeldung nur für Twitch.')
+    : open
+      ? t('Melde dich im geöffneten Fenster an. Danach schließt es sich von selbst.')
+      : t('Nicht angemeldet.');
+  parts.twitchButton.hidden = signedIn;
+  parts.twitchButton.disabled = open;
+  parts.twitchOutButton.hidden = !signedIn;
+  parts.twitchPaste.hidden = signedIn;
+}
+
+// Klappt die Anmeldung im Fenster nicht, etwa mit Passkey, übernimmt man sie aus dem eigenen Browser.
+async function useTwitchToken() {
+  const text = parts.twitchToken.value;
+  if (!text.trim()) return;
+  parts.twitchUse.disabled = true;
+  parts.twitchNote.textContent = t('Prüft bei Twitch …');
+  const response = await invoke('twitch:useToken', text);
+  parts.twitchUse.disabled = false;
+  parts.twitchNote.textContent = response.ok ? '' : response.error;
+  if (response.ok) {
+    parts.twitchToken.value = '';
+    parts.twitchPaste.open = false;
+  }
+}
+
+async function twitchSignOut() {
+  parts.twitchOutButton.disabled = true;
+  parts.twitchOutButton.textContent = t('Meldet ab …');
+  await invoke('twitch:signOut');
+  parts.twitchOutButton.disabled = false;
+  parts.twitchOutButton.textContent = t('Abmelden');
+}
+
 async function signOut() {
   parts.signOutButton.disabled = true;
   parts.signOutButton.textContent = t('Meldet ab …');
@@ -221,6 +256,9 @@ function buildPage(root) {
   });
   window.vitool.on('signin:status', (status) => {
     if (parts.signInState) renderSignIn(status);
+  });
+  window.vitool.on('twitch:status', (status) => {
+    if (parts.twitchState) renderTwitch(status);
   });
   parts = {
     tools: el('div', { class: 'stack' }),
@@ -255,6 +293,24 @@ function buildPage(root) {
     el('option', { value: 'needed' }, t('Nur wenn ein Video sie verlangt (empfohlen)')),
     el('option', { value: 'always' }, t('Bei jedem Download von YouTube'))),
     signInUse: el('div', { class: 'stack' }),
+    twitchCard: el('section', { class: 'card stack' }),
+    twitchState: el('span', {}),
+    twitchButton: el('button', { class: 'button small primary', onclick: () => invoke('twitch:open') }, t('Anmelden')),
+    twitchOutButton: el('button', { class: 'button small', onclick: twitchSignOut }, t('Abmelden')),
+    twitchPaste: el('details', { class: 'stack' }),
+    twitchToken: el('input', {
+      class: 'input',
+      type: 'password',
+      autocomplete: 'off',
+      spellcheck: false,
+      'aria-label': t('Wert von „auth-token“'),
+      placeholder: t('Wert von „auth-token“'),
+      onkeydown: (event) => {
+        if (event.key === 'Enter') useTwitchToken();
+      },
+    }),
+    twitchUse: el('button', { class: 'button small primary', onclick: useTwitchToken }, t('Übernehmen')),
+    twitchNote: el('p', { class: 'muted', role: 'status' }),
     update: el('div', { class: 'stack' }),
     licenseRoot: el('div', {}),
     glass: el('input', {
@@ -292,6 +348,25 @@ function buildPage(root) {
     el('div', { class: 'folder-row' }, parts.signInState, parts.signInButton, parts.signOutButton),
     parts.signInUse,
   );
+  parts.twitchCard.append(
+    el('h2', {}, t('Anmeldung bei Twitch (freiwillig)')),
+    el('p', { class: 'muted' }, t('Ohne Anmeldung zeigt Twitch bei vielen Live-Streams nur eine Werbetafel statt des Streams. Mit Anmeldung gelten dein Abo und Turbo auch in Vitool, und Inhalte nur für Abonnenten lassen sich laden.')),
+    el('p', { class: 'muted' }, t('Die Anmeldung wirkt wie ein Schlüssel zu deinem Konto. Sie bleibt nur auf diesem PC im Datenordner von Vitool und geht nur bei Downloads von Twitch an yt-dlp. Abmelden macht sie auch bei Twitch ungültig.')),
+    el('div', { class: 'folder-row' }, parts.twitchState, parts.twitchButton, parts.twitchOutButton),
+    parts.twitchPaste,
+  );
+  parts.twitchPaste.append(
+    el('summary', {}, t('Anmeldung aus dem Browser übernehmen')),
+    el('p', { class: 'muted' }, t('Im Fenster klappt nur die Anmeldung mit Nutzername und Passwort. Meldest du dich bei Twitch mit Google, Apple, Amazon oder einem Passkey an, übernimm die Anmeldung so aus deinem Browser:')),
+    el('ol', { class: 'muted' },
+      el('li', {}, t('Öffne twitch.tv in deinem Browser und melde dich dort wie gewohnt an.')),
+      el('li', {}, t('Drücke F12 und öffne oben den Reiter „Anwendung“ (englisch „Application“, in Firefox „Web-Speicher“).')),
+      el('li', {}, t('Klicke links unter „Cookies“ auf https://www.twitch.tv, suche die Zeile „auth-token“ und kopiere ihren Wert.')),
+      el('li', {}, t('Füge ihn hier ein und klicke auf „Übernehmen“. Vitool prüft ihn bei Twitch.'))),
+    el('div', { class: 'folder-row' }, parts.twitchToken, parts.twitchUse),
+    parts.twitchNote,
+    el('p', { class: 'muted' }, t('Der Wert ist so viel wert wie dein Passwort. Gib ihn niemandem sonst.')),
+  );
 
   // Das Lizenzfenster liegt über allem, deshalb direkt im Dokument und nicht in der Seite.
   document.body.append(parts.licenseRoot);
@@ -318,6 +393,7 @@ function buildPage(root) {
       el('p', { class: 'muted' }, t('Hierhin speichert Vitool Downloads und Ergebnisse aus Links.')),
     ),
     parts.signInCard,
+    parts.twitchCard,
     el('section', { class: 'card stack' },
       el('h2', {}, t('Zwischenstände')),
       el('div', { class: 'folder-row' },
@@ -372,12 +448,14 @@ export default {
     renderDrafts(await invoke('drafts:usage'));
     renderYtdlp(await invoke('ytdlp:status'));
     renderSignIn(await invoke('signin:status'));
+    renderTwitch(await invoke('twitch:status'));
     renderUpdate(await invoke('update:status'));
-    // Aus einer Fehlermeldung heraus geöffnet: gleich zur Anmeldung.
-    if (data?.section === 'signin') {
-      parts.signInCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      parts.signInCard.classList.remove('flash');
-      requestAnimationFrame(() => parts.signInCard.classList.add('flash'));
+    // Aus einer Fehlermeldung heraus geöffnet: gleich zur passenden Anmeldung.
+    const card = { signin: parts.signInCard, twitch: parts.twitchCard }[data?.section];
+    if (card) {
+      card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      card.classList.remove('flash');
+      requestAnimationFrame(() => card.classList.add('flash'));
     }
   },
 };

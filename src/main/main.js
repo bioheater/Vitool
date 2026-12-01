@@ -20,6 +20,7 @@ const { ToolChecker } = require('./core/tools-check');
 const { installTools } = require('./core/tool-installer');
 const { YtDlp } = require('./core/ytdlp');
 const { createSignIn } = require('./core/sign-in');
+const { createTwitchSignIn } = require('./core/twitch-sign-in');
 const { setupUpdater } = require('./core/updater');
 const whatsNew = require('./core/whats-new');
 const drafts = require('./core/drafts');
@@ -163,7 +164,8 @@ app.whenReady().then(() => {
   const queue = new JobQueue();
   const tools = new ToolChecker();
   const signIn = createSignIn({ send, store });
-  const ytdlp = new YtDlp({ tools, store, signIn, send });
+  const twitch = createTwitchSignIn({ send, store });
+  const ytdlp = new YtDlp({ tools, store, signIn, twitch, send });
   ytdlp.startDailyCheck();
 
   queue.on('change', (jobs) => send('queue:update', jobs));
@@ -235,6 +237,10 @@ app.whenReady().then(() => {
   ipcMain.handle('signin:status', () => signIn.status());
   ipcMain.handle('signin:open', (event) => signIn.open(BrowserWindow.fromWebContents(event.sender)));
   ipcMain.handle('signin:signOut', () => signIn.signOut());
+  ipcMain.handle('twitch:status', () => twitch.status());
+  ipcMain.handle('twitch:open', (event) => twitch.open(BrowserWindow.fromWebContents(event.sender)));
+  ipcMain.handle('twitch:signOut', () => twitch.signOut());
+  ipcMain.handle('twitch:useToken', (_event, text) => twitch.useToken(text));
   ipcMain.handle('settings:get', () => store.get('settings'));
   ipcMain.handle('settings:set', (_event, patch) => {
     const settings = { ...store.get('settings'), ...patch };
@@ -319,6 +325,7 @@ app.whenReady().then(() => {
   ipcMain.handle('shell:showFile', (_event, filePath) => shell.showItemInFolder(filePath));
   ipcMain.handle('queue:list', () => queue.list());
   ipcMain.handle('queue:cancel', (_event, id) => queue.cancel(id));
+  ipcMain.handle('queue:stop', (_event, id) => queue.stop(id));
   ipcMain.handle('queue:clearFinished', () => queue.clearFinished());
 
   whatsNew.register({ ipcMain, store });

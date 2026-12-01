@@ -1,5 +1,48 @@
 [
   {
+    "version": "0.8.0",
+    "de": [
+      "Live-Streams aufnehmen, etwa von Twitch: Mit „Aufnahme beenden“ stoppst du die Aufnahme jederzeit und behältst alles bis dahin als MP4.",
+      "Ein rotes LIVE-Abzeichen mit pulsierendem Punkt zeigt, dass gerade aufgenommen wird. Der Punkt erscheint auch am Download-Symbol in der Seitenleiste.",
+      "Neue Anmeldung bei Twitch in den Einstellungen. Ohne sie zeigt Twitch bei vielen Streams nur eine Werbetafel, mit ihr gelten dein Abo und Turbo auch in Vitool. Wer sich mit Google, Apple oder Passkey anmeldet, übernimmt die Anmeldung einfach aus dem Browser."
+    ],
+    "en": [
+      "Record live streams, for example from Twitch: “Stop recording” ends the recording at any time and keeps everything so far as an MP4.",
+      "A red LIVE badge with a pulsing dot shows that a recording is running. The dot also appears on the Download icon in the sidebar.",
+      "New Twitch sign-in in the settings. Without it, Twitch shows only an ad screen for many streams. With it, your subscription and Turbo apply in Vitool too. If you sign in with Google, Apple or a passkey, simply take over the sign-in from your browser."
+    ],
+    "es": [
+      "Graba emisiones en directo, por ejemplo de Twitch: «Detener grabación» termina la grabación en cualquier momento y guarda todo lo grabado como MP4.",
+      "Una insignia roja LIVE con un punto que late indica que se está grabando. El punto también aparece en el icono de Descargar de la barra lateral.",
+      "Nuevo inicio de sesión en Twitch en los ajustes. Sin él, Twitch muestra en muchas emisiones solo una pantalla de anuncios; con él, tu suscripción y Turbo también valen en Vitool. Si entras con Google, Apple o una llave de acceso, usa el inicio de sesión de tu navegador."
+    ],
+    "fr": [
+      "Enregistre des lives, par exemple sur Twitch : « Arrêter l’enregistrement » l’arrête à tout moment et garde tout ce qui a été enregistré en MP4.",
+      "Un badge rouge LIVE avec un point qui pulse indique qu’un enregistrement est en cours. Le point apparaît aussi sur l’icône Télécharger de la barre latérale.",
+      "Nouvelle connexion à Twitch dans les réglages. Sans elle, Twitch n’affiche pour de nombreux lives qu’un écran publicitaire ; avec elle, ton abonnement et Turbo s’appliquent aussi dans Vitool. Si tu te connectes avec Google, Apple ou une clé d’accès, reprends simplement la connexion de ton navigateur."
+    ],
+    "pt-BR": [
+      "Grave lives, por exemplo da Twitch: “Parar gravação” encerra a gravação a qualquer momento e guarda tudo até ali como MP4.",
+      "Um selo vermelho LIVE com um ponto pulsando mostra que uma gravação está em andamento. O ponto também aparece no ícone de Download da barra lateral.",
+      "Novo login na Twitch nas configurações. Sem ele, a Twitch mostra em muitas lives só uma tela de anúncio; com ele, sua inscrição e o Turbo valem também no Vitool. Se você entra com Google, Apple ou chave de acesso, basta usar o login do seu navegador."
+    ],
+    "hi": [
+      "लाइव स्ट्रीम रिकॉर्ड करें, जैसे Twitch से: “रिकॉर्डिंग रोकें” से आप कभी भी रिकॉर्डिंग रोक सकते हैं और तब तक का सब कुछ MP4 के रूप में रहता है।",
+      "धड़कते बिंदु वाला लाल LIVE बैज दिखाता है कि रिकॉर्डिंग चल रही है। यह बिंदु साइडबार में डाउनलोड आइकन पर भी दिखता है।",
+      "सेटिंग्स में नया Twitch साइन-इन। इसके बिना Twitch कई स्ट्रीम में सिर्फ़ विज्ञापन स्क्रीन दिखाता है; इसके साथ आपका सब्सक्रिप्शन और Turbo Vitool में भी लागू होते हैं। अगर आप Google, Apple या पासकी से साइन इन करते हैं, तो बस अपने ब्राउज़र का साइन-इन इस्तेमाल करें।"
+    ],
+    "ja": [
+      "Twitch などのライブ配信を録画できます。「録画を終了」でいつでも録画を止め、それまでの内容を MP4 として保存します。",
+      "点滅する赤い点の付いた LIVE バッジが録画中であることを示します。この点はサイドバーのダウンロードアイコンにも表示されます。",
+      "設定に Twitch へのログインを追加しました。ログインしていないと多くの配信で広告画面しか表示されませんが、ログインするとサブスクや Turbo が Vitool でも有効になります。Google、Apple、パスキーでログインしている場合は、ブラウザーのログインをそのまま使えます。"
+    ],
+    "zh-CN": [
+      "录制直播，例如 Twitch：点击“结束录制”可随时停止录制，并把已录制的内容保存为 MP4。",
+      "带有闪烁红点的 LIVE 标志表示正在录制。侧边栏的下载图标上也会显示这个红点。",
+      "设置中新增 Twitch 登录。不登录时，Twitch 在许多直播中只显示广告画面；登录后，你的订阅和 Turbo 在 Vitool 中同样有效。如果你通过 Google、Apple 或通行密钥登录，只需使用浏览器中的登录即可。"
+    ]
+  },
+  {
     "version": "0.7.2",
     "de": [
       "Untertitel von Seiten, die yt-dlp nicht kennt, lassen sich jetzt auswählen und direkt in die Datei einbetten. Vitool findet sie auch in den Einstellungen des Players, wenn der Player sie noch gar nicht geladen hat.",

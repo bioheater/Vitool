@@ -9,6 +9,10 @@ const INVOKE_CHANNELS = [
   'signin:status',
   'signin:open',
   'signin:signOut',
+  'twitch:status',
+  'twitch:open',
+  'twitch:signOut',
+  'twitch:useToken',
   'update:status',
   'update:check',
   'update:download',
@@ -21,6 +25,7 @@ const INVOKE_CHANNELS = [
   'shell:showFile',
   'queue:list',
   'queue:cancel',
+  'queue:stop',
   'queue:clearFinished',
   'download:info',
   'download:start',
@@ -122,7 +127,7 @@ const INVOKE_CHANNELS = [
   'app:setTitleBar',
 ];
 
-const EVENT_CHANNELS = ['queue:update', 'download:historyChanged', 'download:pageMedia', 'mkv:syncProgress', 'mkv:loudnessProgress', 'audio:levelsProgress', 'audio:previewProgress', 'summary:progress', 'summary:chatProgress', 'app:openInCut', 'ai:statusChanged', 'transcribe:statusChanged', 'update:status', 'ytdlp:status', 'signin:status'];
+const EVENT_CHANNELS = ['queue:update', 'download:historyChanged', 'download:pageMedia', 'mkv:syncProgress', 'mkv:loudnessProgress', 'audio:levelsProgress', 'audio:previewProgress', 'summary:progress', 'summary:chatProgress', 'app:openInCut', 'ai:statusChanged', 'transcribe:statusChanged', 'update:status', 'ytdlp:status', 'signin:status', 'twitch:status'];
 
 contextBridge.exposeInMainWorld('vitool', {
   invoke(channel, ...args) {

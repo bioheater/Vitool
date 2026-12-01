@@ -423,6 +423,22 @@ function showInfo(info) {
 
   parts.result.hidden = false;
   renderOptions();
+  // Ohne Anmeldung zeigt Twitch bei vielen Live-Streams nur eine Werbetafel statt des Streams.
+  if (info.isLive && isTwitch(info.url)) {
+    invoke('twitch:status').then(({ signedIn }) => {
+      if (state.info === info && !signedIn) {
+        setMessage(t('Ohne Anmeldung zeigt Twitch bei vielen Live-Streams nur Werbung, auch mit Abo. Melde dich dafür in den Einstellungen bei Twitch an.'), 'twitch');
+      }
+    });
+  }
+}
+
+function isTwitch(url) {
+  try {
+    return /(^|\.)twitch\.tv$/i.test(new URL(url).hostname);
+  } catch {
+    return false;
+  }
 }
 
 // Sprachnamen in der Sprache der Oberfläche, etwa "Deutsch" statt "German".
@@ -673,6 +689,7 @@ async function startDownload() {
     headers: info.headers ?? null,
     pageUrl: info.pageUrl ?? null,
     subtitles: info.subtitles ?? [],
+    live: Boolean(info.isLive),
   });
   if (!response.ok) setMessage(response.error);
   else setMessage('');

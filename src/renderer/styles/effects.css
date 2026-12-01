@@ -2676,3 +2676,121 @@ video.quiet-seek::-webkit-media-controls-panel {
   justify-content: flex-end;
   margin-top: -4px;
 }
+
+/* Live-Aufnahme: ein roter Punkt, von dem in Abständen Wellen ausgehen. Rot steht für Aufnahme, unabhängig vom Farbschema. */
+:root {
+  --live: #ff3b4e;
+}
+
+.live-badge {
+  align-items: center;
+  background: color-mix(in srgb, var(--live) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--live) 35%, transparent);
+  border-radius: 999px;
+  color: var(--live);
+  display: inline-flex;
+  flex: none;
+  font-size: 11px;
+  font-weight: 700;
+  gap: 8px;
+  letter-spacing: 0.08em;
+  padding: 2px 9px 2px 8px;
+  text-transform: uppercase;
+}
+
+.live-badge[hidden] {
+  display: none;
+}
+
+.live-dot {
+  animation: live-breathe 1.8s ease-in-out infinite;
+  background: var(--live);
+  border-radius: 50%;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--live) 80%, transparent);
+  display: inline-block;
+  flex: none;
+  height: 8px;
+  position: relative;
+  width: 8px;
+}
+
+.live-dot::before,
+.live-dot::after {
+  animation: live-wave 1.8s cubic-bezier(0.2, 0.6, 0.35, 1) infinite;
+  border: 2px solid var(--live);
+  border-radius: 50%;
+  content: '';
+  inset: 0;
+  position: absolute;
+}
+
+.live-dot::after {
+  animation-delay: 0.9s;
+}
+
+@keyframes live-wave {
+  from {
+    opacity: 0.8;
+    transform: scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(3.4);
+  }
+}
+
+@keyframes live-breathe {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.6;
+  }
+}
+
+/* Nach "Aufnahme beenden" wird nur noch gespeichert: Der Punkt steht still. */
+.live-badge.ended {
+  background: var(--surface-2);
+  border-color: transparent;
+  color: var(--muted);
+}
+
+.live-badge.ended .live-dot {
+  animation: none;
+  background: var(--muted);
+  box-shadow: none;
+}
+
+.live-badge.ended .live-dot::before,
+.live-badge.ended .live-dot::after {
+  animation: none;
+  opacity: 0;
+}
+
+/* Bei einer Aufnahme gibt es kein Ende, der Balken zieht als roter Schimmer durch. */
+.progress.live .progress-fill.unknown {
+  animation: slide 2.4s linear infinite;
+  background: linear-gradient(90deg, transparent, var(--live), transparent);
+  width: 45%;
+}
+
+/* Der Punkt am Download-Symbol in der Seitenleiste. */
+.nav-item {
+  position: relative;
+}
+
+.nav-live {
+  display: none;
+  height: 7px;
+  left: 23px;
+  position: absolute;
+  top: 6px;
+  width: 7px;
+}
+
+.nav-item.recording .nav-live {
+  display: inline-block;
+}

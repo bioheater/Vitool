@@ -28,6 +28,10 @@
   at once into one MKV with every track labeled
 - Embed subtitles and chapters into the file, and skip sponsor segments, self-promotion and calls to subscribe
   with [SponsorBlock](https://sponsor.ajay.app)
+- Record live streams, for example from Twitch, and stop whenever you like: everything up to then is kept as an MP4.
+  A pulsing red LIVE badge shows while a recording runs
+- Optional Twitch sign-in, so your subscription or Turbo applies and streams come without the ad screen.
+  If you sign in with Google, Apple or a passkey, you can take over the sign-in from your browser
 - Paste many links at once or drop a text file with links to get a list to choose from
 - If yt-dlp doesn't know a site, Vitool finds the video on the page by itself, also on overview pages with many episodes,
   and offers the player's subtitles to embed into the file, also ones the player hasn't loaded yet.
@@ -144,6 +148,8 @@ summaries, the text of the video (subtitles or transcript, title and description
 If you turn on SponsorBlock for a download, the video ID is sent to sponsor.ajay.app to look up its segments.
 When Vitool opens a page to find a video on it, it blocks ads there. The ad filter lists come from the
 [Ghostery adblocker](https://github.com/ghostery/adblocker) on GitHub and are refreshed at most once a week.
+If you sign in to Twitch, the sign-in stays in Vitool's data folder on your PC. It is passed to yt-dlp only for downloads
+from Twitch, and checked or revoked only with Twitch itself.
 
 ## Building from source
 

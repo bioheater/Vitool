@@ -20,9 +20,9 @@ const FIXES = {
 
 // onDone(ok) wird nach einem erfolgreichen Update gerufen, etwa um es gleich noch einmal zu versuchen.
 export function fixButton(fix, { onDone, doneText } = {}) {
-  if (fix === 'signin') {
+  if (fix === 'signin' || fix === 'twitch') {
     return el('span', { class: 'fix-row' },
-      el('button', { class: 'button small', onclick: () => openPage('settings', { section: 'signin' }) }, t('Anmelden …')));
+      el('button', { class: 'button small', onclick: () => openPage('settings', { section: fix }) }, t('Anmelden …')));
   }
   // Die unsichtbare Suche hat nichts gefunden. Im sichtbaren Fenster startet man das Video selbst.
   if (fix?.kind === 'page') {

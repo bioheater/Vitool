@@ -19,11 +19,13 @@ function createRow(job) {
   const actions = el('span', { class: 'job-actions' });
   const error = el('p', { class: 'job-error', hidden: true });
   const title = el('span', { class: 'job-title' });
+  // Eine laufende Live-Aufnahme bekommt einen roten Punkt, der in Wellen pulsiert.
+  const live = el('span', { class: 'live-badge', hidden: true }, el('span', { class: 'live-dot', 'aria-hidden': 'true' }), t('Live'));
   const node = el('li', { class: 'job' },
-    el('div', { class: 'job-head' }, title, detail, actions),
+    el('div', { class: 'job-head' }, live, title, detail, actions),
     bar,
     error);
-  return { node, title, detail, fill, bar, actions, error, status: null };
+  return { node, title, live, detail, fill, bar, actions, error, status: null };
 }
 
 // Ein Zwischenstand wird erst hier zur richtigen Datei. Vorgeschlagen wird der Ordner der ursprünglichen Datei.
@@ -47,7 +49,11 @@ function updateRow(row, job) {
   const draft = job.status === 'done' && job.draft ? t('Zwischenstand, noch nicht gespeichert') : '';
   row.detail.textContent = [job.detail, percent, draft].filter(Boolean).join(' · ');
   row.detail.className = `job-detail ${STATUS_CLASS[job.status] ?? ''}`;
-  row.bar.className = `progress ${job.status}`;
+  const recording = Boolean(job.live) && job.status === 'running';
+  row.live.hidden = !recording;
+  // Nach "Aufnahme beenden" wird nur noch gespeichert, der Punkt hört dann auf zu pulsieren.
+  row.live.classList.toggle('ended', recording && !job.stoppable);
+  row.bar.className = `progress ${job.status}${recording ? ' live' : ''}`;
   row.fill.classList.toggle('unknown', unknown);
   row.fill.style.width = unknown ? '' : `${value}%`;
   if (unknown) row.bar.removeAttribute('aria-valuenow');
@@ -62,11 +68,15 @@ function updateRow(row, job) {
   row.error.hidden = !job.error;
 
   // Wartet das Ergebnis darauf, im nächsten Bereich geöffnet zu werden, steht das als eigener Knopf da.
-  const actionKey = `${job.status}|${followTarget(job.id) ?? ''}`;
+  const actionKey = `${job.status}|${followTarget(job.id) ?? ''}|${Boolean(job.stoppable)}`;
   if (row.status === actionKey) return;
   row.status = actionKey;
   row.actions.replaceChildren();
   if (isActive(job)) {
+    // Eine Live-Aufnahme lässt sich beenden und behalten. Abbrechen verwirft sie.
+    if (job.stoppable) {
+      row.actions.append(el('button', { class: 'button small primary', onclick: () => window.vitool.invoke('queue:stop', job.id) }, t('Aufnahme beenden')));
+    }
     row.actions.append(el('button', { class: 'button small', onclick: () => window.vitool.invoke('queue:cancel', job.id) }, t('Abbrechen')));
   } else if (job.resultPath) {
     const target = job.status === 'done' ? followTarget(job.id) : null;

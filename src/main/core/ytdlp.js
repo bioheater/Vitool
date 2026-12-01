@@ -38,10 +38,11 @@ function urlOf(args) {
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 class YtDlp {
-  constructor({ tools, store, signIn, send }) {
+  constructor({ tools, store, signIn, twitch, send }) {
     this.tools = tools;
     this.store = store;
     this.signIn = signIn;
+    this.twitch = twitch;
     this.send = send;
     this.active = 0;
     this.checking = null;
@@ -156,12 +157,13 @@ class YtDlp {
     return run(this.tools.path('ytdlp'), args, options);
   }
 
-  async once(args, { onLine, signal, cookies }) {
+  async once(args, { onLine, signal, cookies, twitch }) {
     while (this.installing) await this.installing;
     this.active += 1;
     let cookieFile = null;
     try {
-      cookieFile = cookies ? await this.signIn.writeCookieFile() : null;
+      if (cookies) cookieFile = await this.signIn.writeCookieFile();
+      else if (twitch) cookieFile = await this.twitch.writeCookieFile();
       const fullArgs = cookieFile ? ['--cookies', cookieFile, ...args] : args;
       return await this.exec(fullArgs, { onLine, signal });
     } finally {
@@ -177,11 +179,19 @@ class YtDlp {
     let cookies = signedIn && this.signIn.mode() === 'always';
     let triedCookies = cookies;
     let triedUpdate = false;
+    // Bei Twitch gilt die Anmeldung immer. Ohne sie zeigen viele Live-Streams nur Werbung.
+    let twitch = Boolean(signIn && this.twitch?.isTwitch(urlOf(args)) && await this.twitch.isSignedIn());
     for (;;) {
       try {
-        return await this.once(args, { onLine, signal, cookies });
+        return await this.once(args, { onLine, signal, cookies, twitch });
       } catch (error) {
         if (error instanceof CanceledError || signal?.aborted) throw error;
+        // Eine abgelaufene Twitch-Anmeldung lehnt Twitch ab. Dann lieber ohne sie als gar nicht.
+        if (twitch && /HTTP Error 401/i.test(error.message ?? '')) {
+          twitch = false;
+          onStatus?.(t('Die Twitch-Anmeldung gilt nicht mehr. Neuer Versuch ohne …'), true);
+          continue;
+        }
         const kind = classify(error);
         if ((kind === 'signin' || kind === 'bot') && signedIn && !triedCookies) {
           triedCookies = true;

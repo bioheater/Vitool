@@ -14,6 +14,7 @@ import { checkTools } from './components/tools-dialog.js';
 import { installVideoKeys } from './components/video-controls.js';
 import { setupVolume } from './utils/volume.js';
 import { el, icon } from './utils/dom.js';
+import { t } from './utils/i18n.js';
 import { setupSidebar } from './components/sidebar.js';
 import { attachNavTip } from './components/nav-tip.js';
 import { ICONS } from './utils/icons.js';
@@ -56,6 +57,8 @@ pages.forEach((page) => {
   // Eingeklappt bleibt nur das Symbol, der Name erscheint dann beim Darüberfahren.
   button.title = page.label;
   button.append(icon(ICONS[page.id]), el('span', { class: 'nav-label' }, page.label));
+  // Läuft eine Live-Aufnahme, pulsiert am Download-Symbol ein roter Punkt, auch wenn man woanders arbeitet.
+  if (page.id === 'download') button.append(el('span', { class: 'live-dot nav-live', 'aria-hidden': 'true' }));
   // Beim Darüberfahren erklärt ein kurzer Satz, wofür der Bereich da ist.
   if (page.hint) attachNavTip(button, page.label, page.hint);
   button.addEventListener('click', () => showPage(page.id));
@@ -71,6 +74,15 @@ pages.forEach((page) => {
 });
 
 window.vitool.on('app:openInCut', (filePath) => showPage('cut', { filePath }));
+
+function markRecording(jobs) {
+  const button = navButtons.get('download');
+  const recording = jobs.some((job) => job.live && job.status === 'running');
+  button?.classList.toggle('recording', recording);
+  button?.setAttribute('title', recording ? `${downloadPage.label} · ${t('Live-Aufnahme läuft')}` : downloadPage.label);
+}
+window.vitool.on('queue:update', markRecording);
+window.vitool.invoke('queue:list').then(markRecording);
 
 // Wartet ein Update, zeigt die Seitenleiste das an. Gesucht wird im Hauptprozess kurz nach dem Start.
 setupUpdateNotice({ settingsButton: navButtons.get('settings'), openSettings: () => showPage('settings') });

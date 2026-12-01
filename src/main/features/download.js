@@ -40,6 +40,15 @@ function secondsToTime(value) {
   return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${seconds}`;
 }
 
+// Laufzeit einer Aufnahme, etwa "4:07" oder "1:02:13".
+function clockTime(value) {
+  const total = Math.floor(Math.max(0, value));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = String(total % 60).padStart(2, '0');
+  return hours ? `${hours}:${String(minutes).padStart(2, '0')}:${seconds}` : `${minutes}:${seconds}`;
+}
+
 function commonArgs(tools) {
   const args = ['--no-playlist', '--encoding', 'utf-8'];
   if (tools.path('deno')) args.push('--js-runtimes', `deno:${tools.path('deno')}`);
@@ -356,6 +365,8 @@ function buildArgs(options, tools, tempDir) {
     args.push('--download-sections', `*${secondsToTime(start)}-${secondsToTime(end)}`);
   });
   if (!hasSections) args.push('--concurrent-fragments', String(FRAGMENTS_AT_ONCE));
+  // Eine Live-Aufnahme landet als MPEG-TS. Das bleibt auch lesbar, wenn man die Aufnahme mittendrin beendet.
+  if (options.live) args.push('--hls-use-mpegts');
   // YouTube drosselt lange Anfragen stark, in kleinen Stücken lädt FFmpeg mit voller Geschwindigkeit.
   if (hasSections) args.push('--downloader-args', `ffmpeg_i:-request_size ${SECTION_REQUEST_BYTES}`);
   if (hasSections && exact) args.push('--force-keyframes-at-cuts');
@@ -512,6 +523,37 @@ function register({ ipcMain, queue, store, tools, send, ytdlp }) {
     }
   }
 
+  // Beendet man eine Live-Aufnahme, liegt nur die halbe Datei von yt-dlp im Arbeitsordner.
+  // FFmpeg schreibt sie ohne neues Kodieren in eine fertige MP4. Klappt das nicht, bleibt sie als TS-Datei.
+  async function keepRecording(tempDir, signal) {
+    const entries = await fs.readdir(tempDir, { withFileTypes: true });
+    const sizes = await Promise.all(entries.filter((entry) => entry.isFile()).map(async (entry) => {
+      const file = path.join(tempDir, entry.name);
+      return { file, size: (await fs.stat(file)).size };
+    }));
+    const part = sizes.filter((item) => item.size > 0).sort((a, b) => b.size - a.size)[0];
+    if (!part) throw new UserError(t('Bis jetzt wurde noch nichts aufgenommen.'));
+    const base = path.basename(part.file).replace(/\.part(-Frag\d+)?$/i, '').replace(/\.(ytdl|temp)$/i, '')
+      .replace(/\.[a-z0-9]{2,4}$/i, '').replace(/\.f[\w-]+$/i, '');
+    const output = path.join(tempDir, `${base}.mp4`);
+    const source = path.join(tempDir, `aufnahme-${randomUUID()}.ts`);
+    await fs.rename(part.file, source);
+    try {
+      await run(tools.path('ffmpeg'), [
+        '-hide_banner', '-nostdin', '-y', '-loglevel', 'error', '-fflags', '+genpts+discardcorrupt', '-i', source,
+        '-map', '0:v?', '-map', '0:a?', '-c', 'copy', '-movflags', '+faststart', output,
+      ], { signal });
+      await fs.rm(source, { force: true });
+      return output;
+    } catch (error) {
+      if (signal?.aborted) throw new CanceledError();
+      await fs.rm(output, { force: true }).catch(() => {});
+      const kept = path.join(tempDir, `${base}.ts`);
+      await fs.rename(source, kept);
+      return kept;
+    }
+  }
+
   function addHistory(entry) {
     store.set('history', [entry, ...getHistory()].slice(0, HISTORY_LIMIT));
     send('download:historyChanged', getHistory());
@@ -587,9 +629,24 @@ function register({ ipcMain, queue, store, tools, send, ytdlp }) {
       }
     };
 
+    // Eine Live-Aufnahme läuft bis zum Ende des Streams. Beendet man sie vorher, stoppt yt-dlp über das eigene Signal.
+    const live = Boolean(options.live) && !sectionCount;
+    const recordSignal = live && job.stopSignal ? AbortSignal.any([job.signal, job.stopSignal]) : job.signal;
+    const stopped = () => live && Boolean(job.stopSignal?.aborted) && !job.signal.aborted;
+    let clock = null;
+    if (live) {
+      const started = Date.now();
+      const tick = () => {
+        if (job.stopSignal?.aborted) return;
+        job.update({ detail: t('Nimmt auf · {time}', { time: clockTime((Date.now() - started) / 1000) }), progress: null });
+      };
+      job.update({ stoppable: true, live: true });
+      clock = setInterval(tick, 1000);
+    }
+
     const download = (current) => ytdlp.run(buildArgs(current, tools, tempDir), {
       onLine,
-      signal: job.signal,
+      signal: recordSignal,
       // Streams von einer gefundenen Seite bringen ihre eigenen Cookies mit.
       signIn: !current.pageUrl,
       onStatus: (detail, retrying) => {
@@ -604,12 +661,21 @@ function register({ ipcMain, queue, store, tools, send, ytdlp }) {
       try {
         await download(current);
       } catch (error) {
-        if (current.pageUrl || !pageUnknown(error) || job.signal.aborted) throw error;
-        current = await findOnPage(options, job);
-        reset();
-        job.update({ detail: t('Lädt …') });
-        await download(current);
+        if (stopped()) {
+          clearInterval(clock);
+          job.update({ stoppable: false, detail: t('Speichert die Aufnahme …'), progress: null });
+          files.length = 0;
+          files.push(await keepRecording(tempDir, job.signal));
+        } else {
+          if (current.pageUrl || !pageUnknown(error) || job.signal.aborted) throw error;
+          current = await findOnPage(options, job);
+          reset();
+          job.update({ detail: t('Lädt …') });
+          await download(current);
+        }
       }
+      clearInterval(clock);
+      job.update({ stoppable: false });
       if (files.length === 0) throw new Error(t('Keine Datei erhalten'));
       const plan = audioPlan(current);
       const expected = plan.tracks.map((track) => track.code).join('+');
@@ -652,6 +718,7 @@ function register({ ipcMain, queue, store, tools, send, ytdlp }) {
       if (options.openInCut) send('app:openInCut', saved[0]);
       return saved[0];
     } finally {
+      clearInterval(clock);
       await fs.rm(tempDir, { recursive: true, force: true }).catch(() => {});
     }
   }

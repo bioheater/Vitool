@@ -18,7 +18,7 @@ class JobQueue extends EventEmitter {
 
   list() {
     // draft: Das Ergebnis ist ein Zwischenstand und noch nirgends gespeichert.
-    return this.jobs.map(({ run: _run, controller: _controller, ...job }) => ({ ...job, draft: isDraft(job.resultPath) }));
+    return this.jobs.map(({ run: _run, controller: _controller, stopController: _stop, ...job }) => ({ ...job, draft: isDraft(job.resultPath) }));
   }
 
   add({ title, kind, run }) {
@@ -34,6 +34,9 @@ class JobQueue extends EventEmitter {
       resultPath: null,
       run,
       controller: null,
+      // Eine Aufnahme kann man beenden, das Bisherige bleibt dann erhalten. Abbrechen verwirft es.
+      stoppable: false,
+      stopController: null,
     };
     this.jobs.push(job);
     this.notify(true);
@@ -51,6 +54,15 @@ class JobQueue extends EventEmitter {
       job.controller.abort();
       this.notify(true);
     }
+  }
+
+  stop(id) {
+    const job = this.jobs.find((entry) => entry.id === id);
+    if (job?.status !== 'running' || !job.stoppable || job.stopController.signal.aborted) return;
+    job.detail = t('Beendet die Aufnahme …');
+    job.stoppable = false;
+    job.stopController.abort();
+    this.notify(true);
   }
 
   clearFinished() {
@@ -71,12 +83,17 @@ class JobQueue extends EventEmitter {
     job.status = 'running';
     job.detail = t('Startet …');
     job.controller = new AbortController();
+    job.stopController = new AbortController();
     this.notify(true);
 
     const handle = {
       signal: job.controller.signal,
-      update: ({ progress, detail, title }) => {
+      stopSignal: job.stopController.signal,
+      update: ({ progress, detail, title, stoppable, live }) => {
         if (title) job.title = title;
+        if (stoppable !== undefined) job.stoppable = stoppable;
+        // Live: Die Aufgabe nimmt einen laufenden Stream auf. Die Oberfläche zeigt das mit einem roten Punkt.
+        if (live !== undefined) job.live = live;
         if (progress !== undefined) job.progress = progress;
         if (detail !== undefined) job.detail = detail;
         this.notify();
@@ -102,6 +119,7 @@ class JobQueue extends EventEmitter {
 
   finish(job, status, detail) {
     job.status = status;
+    job.stoppable = false;
     job.detail = detail;
     this.notify(true);
   }
